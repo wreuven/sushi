@@ -1307,6 +1307,27 @@
             }
         }
 
+        // A deadline between 00:00 and 05:59 means the night before the delivery day,
+        // e.g. Friday delivery with deadline 01:00 → "ליל חמישי, 01:00".
+        function deadlineText(d) {
+            if (!d.deadline) return '';
+            const h = parseInt(d.deadline.split(':')[0], 10);
+            if (h < 6) {
+                const names = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+                const i = names.findIndex(n => (d.day || '').includes(n));
+                if (i >= 0) return `ליל\u00A0${names[(i + 6) % 7]},\u00A0${d.deadline}`;
+            }
+            return d.deadline;
+        }
+
+        // "29-5.11.26" (start month) → "29.11–5.12"; "22-28.3.26" → "22-28.3"
+        function weekRangeText(label) {
+            const m = (label || '').match(/^(\d+)-(\d+)\.(\d+)\.(\d+)$/);
+            if (!m) return label;
+            const s = +m[1], e = +m[2], mo = +m[3];
+            return e < s ? `${s}.${mo}–${e}.${mo % 12 + 1}` : `${s}-${e}.${mo}`;
+        }
+
         function renderScheduleCard(weekLabel, days) {
             const activeDays = days.filter(d => d.active);
             const content = document.getElementById('schedule-content');
@@ -1315,12 +1336,12 @@
                 return;
             }
             const subtitle = weekLabel
-                ? `<p class="subtitle">השבוע, ${weekLabel} ניתן להזמין:</p>`
+                ? `<p class="subtitle">השבוע, ${weekRangeText(weekLabel)} ניתן להזמין:</p>`
                 : '<p class="subtitle">ניתן להזמין:</p>';
             const grid = activeDays.map(d => `
                 <div class="schedule-day">
                     <div class="day-name">${d.label || d.day}</div>
-                    ${d.deadline ? `<div class="day-detail">הזמנה עד <strong>${d.deadline}</strong></div>` : ''}
+                    ${d.deadline ? `<div class="day-detail">הזמנה עד <strong>${deadlineText(d)}</strong></div>` : ''}
                     ${(d.deliveryStart && d.deliveryEnd) ? `<div class="day-delivery">משלוח ${d.deliveryStart} - ${d.deliveryEnd}</div>` : ''}
                 </div>`).join('');
             content.innerHTML = subtitle + `<div class="schedule-grid">${grid}</div>`;
@@ -1400,7 +1421,7 @@
                 const id = 'day-' + d.day.replace(/\s/g, '-');
                 const locked = isDeadlinePassed(d.day, d.deadline);
                 const desc = [
-                    d.deadline ? `הזמנה עד ${d.deadline}` : '',
+                    d.deadline ? `הזמנה עד ${deadlineText(d)}` : '',
                     (d.deliveryStart && d.deliveryEnd) ? `משלוח ${d.deliveryStart}-${d.deliveryEnd}` : ''
                 ].filter(Boolean).join(' · ');
                 return `
