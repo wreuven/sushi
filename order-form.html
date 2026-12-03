@@ -1280,10 +1280,15 @@
                     if (data.weeks && data.weeks.length) {
                         const now = new Date();
                         function isWeekExpired(label) {
-                            // label format: "22-28.3.26" → end day 28, month 3, year 26
-                            const m = label.match(/\d+-(\d+)\.(\d+)\.(\d+)/);
+                            // label format: "22-28.3.26" → days 22-28, month 3, year 26.
+                            // The month and year are the week's START. A week that crosses
+                            // into the next month ("29-5.11.26") ends in the following month.
+                            const m = label.match(/(\d+)-(\d+)\.(\d+)\.(\d+)/);
                             if (!m) return false;
-                            const endDay = parseInt(m[1]), month = parseInt(m[2]) - 1, year = 2000 + parseInt(m[3]);
+                            const startDay = parseInt(m[1]), endDay = parseInt(m[2]);
+                            let month = parseInt(m[3]) - 1;
+                            const year = 2000 + parseInt(m[4]);
+                            if (endDay < startDay) month += 1; // Date() rolls Dec→Jan of next year
                             const endDate = new Date(year, month, endDay, 23, 59, 59);
                             return now > endDate;
                         }
